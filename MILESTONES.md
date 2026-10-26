@@ -45,3 +45,14 @@ Isaac Lab 3 kit-less 依赖（Newton + MuJoCo-Warp）。G1 主训练在机器人
 | 23:57 | **G1 两项判据同时达成**：it 10000（1.32 h）归一化回报 0.8272 ≥ 0.82，0/40 终止（原：0.82 @ 1.2 h，0/40 @ 1.47 h） |
 | 00:05 | G1 训练在 it ~11150 手动停止（最后检查点 ckpt_010000）；释放 GPU 供 Origo 使用 |
 | 00:06 | 迁移后代码复评 ckpt_010000：0.8275，0/40，与原评估一致；渲染 `results/supermimic_rtx4090_g1.mp4`，绘制 `results/success_curve_rtx4090.png` |
+| 00:06 | Origo 主训练启动（`logs/origo_main`，4096 envs，tmux `origo_main`）；评估 watcher 启动 |
+| 00:22 | Origo 评估 it 2000（0.22 h）：0.4359，20/40 终止 |
+| 00:37 | Origo 评估 it 4000（0.46 h）：0.5752，13/40 终止 |
+| 00:52 | Origo 评估 it 6000（0.72 h）：0.7047，3/40 终止 |
+| 01:07 | Origo 评估 it 8000（0.96 h）：0.7168，4/40 终止 |
+| 01:21 | Origo 评估 it 10000（1.19 h）：0.7287，4/40 终止 |
+| 01:35 | **Origo 最优检查点** it 12000（1.43 h）：0.7690，1/40 终止（dance1_subject1） |
+| 01:49 | Origo 评估 it 14000（1.66 h）：0.7536，3/40 终止 |
+| 02:03 | Origo 评估 it 16000（1.90 h）：0.7622，3/40 终止；曲线进入平台期 |
+| 02:05 | Origo 训练在 it ~16450 停止（最后检查点 ckpt_016000，最优为 ckpt_012000） |
+| 02:06 | Origo 复评 ckpt_012000：0.7680，1/40；渲染 `results/supermimic_rtx4090_origo.mp4`，绘制 `results/origo_success_curve.png` |

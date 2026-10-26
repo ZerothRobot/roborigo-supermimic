@@ -114,6 +114,39 @@ data/origo_usd/origo/origo.usda     # MJCF 离线转换，含 Physics=mujoco 变
 .venv/bin/python supermimic/evaluate.py --run_dir logs/origo_main --robot origo --watch
 ```
 
+### 结果（RTX 4090 48 GB，4096 envs）
+
+| 迭代 | 训练时长 | 归一化回报 | 终止段数 |
+|---|---|---|---|
+| 2000 | 0.22 h | 0.4359 | 20/40 |
+| 4000 | 0.46 h | 0.5752 | 13/40 |
+| 6000 | 0.72 h | 0.7047 | 3/40 |
+| 8000 | 0.96 h | 0.7168 | 4/40 |
+| 10000 | 1.19 h | 0.7287 | 4/40 |
+| **12000** | **1.43 h** | **0.7690** | **1/40** |
+| 14000 | 1.66 h | 0.7536 | 3/40 |
+| 16000 | 1.90 h | 0.7622 | 3/40 |
+
+训练在 it ~16450（1.97 h）停止，最优检查点为 ckpt_012000。迁移后代码复评该检查点得到
+0.7680、1/40（唯一终止段为 dance1_subject1），与训练期评估的 0.7690 一致。
+
+与 G1 的差距及已观察到的原因：
+
+- 40 段均值 0.769，未达到论文的 0.82；曲线在 12000 次迭代后进入平台期（0.75–0.77）。
+- 弱项集中在 fallAndGetUp 系列（0.58–0.69）与 dance1_subject1（0.617，唯一终止段）；
+  walk/run 类多数在 0.8 以上。
+- 参考动作经过「人体 → G1 → Origo」两段式重定向：`tool/motion_metrics.py` 对
+  dance1_subject2 的统计为位置残差 1.7–4.3 cm、接触相足底均值 +0.9 cm、髋姿态残差约 15°，
+  且 38% 的帧超过 Origo 手臂可达角（目标最大 95.5°，数据最大 143.8°）。
+- 形态差异：Origo 21 个驱动关节，无腕、无头、无腰 pitch/roll，手臂仅 4 自由度；
+  膝最大力矩 25 N·m / 9.27 kg，G1 为 139 N·m / 33.3 kg。
+- 奖励尺度（0.15 m / 0.7 m·s⁻¹ / 0.15 m）为按身高比例给出的初值，未针对 Origo 调优。
+
+以上归因中，重定向残差与形态差异有数据支撑；奖励尺度的影响未做消融，标记为未确认。
+
+产物：`results/origo_success_curve.png`、`results/supermimic_rtx4090_origo.mp4`
+（walk1_subject1、dance2_subject1、jumps1_subject1、fallAndGetUp1_subject1 各 10 s）。
+
 ### 渲染
 
 ```bash

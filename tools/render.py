@@ -75,7 +75,8 @@ def main():
     data = mujoco.MjData(model)
     renderer = mujoco.Renderer(model, a.height, a.width)
     cam = mujoco.MjvCamera()
-    cam.distance, cam.azimuth, cam.elevation = 3.6, 135.0, -12.0
+    # 相机距离按机器人站立高度缩放，G1（0.76 m）保持约 3.6 m。
+    cam.distance, cam.azimuth, cam.elevation = 4.7 * spec.default_root_height, 135.0, -12.0
     font = ImageFont.load_default(size=22) if hasattr(ImageFont, "load_default") else None
     clips = a.clips or names
     ff = subprocess.Popen(
@@ -106,7 +107,7 @@ def main():
             data.qpos[g0 + 3 : g0 + 7] = _mat_to_quat(d["ref_root_R"][f])
             data.qpos[g0 + 7 : g0 + 7 + n] = d["ref_q"][f]
             mujoco.mj_kinematics(model, data)
-            cam.lookat[:] = [data.qpos[0], data.qpos[1], 0.75]
+            cam.lookat[:] = [data.qpos[0], data.qpos[1], spec.default_root_height]
             renderer.update_scene(data, camera=cam)
             img = Image.fromarray(renderer.render())
             draw = ImageDraw.Draw(img)

@@ -25,25 +25,29 @@ parser.add_argument("--run_dir", type=str, required=True)
 parser.add_argument("--watch", action="store_true")
 parser.add_argument("--ckpt", type=str, default=None, help="evaluate one checkpoint")
 parser.add_argument("--record", type=str, default=None, help="save trajectories (npz) for rendering")
-parser.add_argument("--motion_dir", type=str, default=os.path.join(REPO, "data", "lafan1_g1"))
+parser.add_argument("--robot", type=str, default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "origo"])
+parser.add_argument("--motion_dir", type=str, default=None)
 parser.add_argument("--every", type=int, default=1, help="evaluate every n-th checkpoint")
 add_launcher_args(parser)
 args = parser.parse_args()
+os.environ["SUPERMIMIC_ROBOT"] = args.robot
+if args.motion_dir is None:
+    args.motion_dir = os.path.join(REPO, "data", "lafan1_origo" if args.robot == "origo" else "lafan1_g1")
 
 import numpy as np
 import torch
 
 import supermimic.networks as networks
 from supermimic.env import TrackingSim, make_sim
-from supermimic.kinematics import G1Kinematics
-from supermimic.mdp import MAX_STEP_REWARD, OBS_DIM, MDP
+from supermimic.kinematics import RobotKinematics
+from supermimic.mdp import GOAL_FRAME_DIM, MAX_STEP_REWARD, OBS_DIM, MDP
 from supermimic.motion import MotionLib
 from supermimic.networks import Policy
 from supermimic.robot import default_joint_pos_list
 
 torch.backends.cuda.matmul.allow_tf32 = True
 dev = "cuda:0"
-kin = G1Kinematics(dev)
+kin = RobotKinematics(dev)
 motion = MotionLib.from_dir(args.motion_dir, kin, dev)
 mdp = MDP(kin, motion, torch.tensor(default_joint_pos_list(), device=dev))
 C = len(motion.names)
@@ -54,7 +58,7 @@ def evaluate(env: TrackingSim, ck: dict, record: str | None = None) -> dict:
     a_ = ck["args"]
     K, Hh = a_["goal_frames"], a_["hist"]
     networks.AMP_DTYPE = torch.bfloat16 if a_.get("amp", "none") == "bf16" else None
-    pi = Policy(OBS_DIM, 73 * K, hist=Hh).to(dev)
+    pi = Policy(OBS_DIM, GOAL_FRAME_DIM * K, hist=Hh).to(dev)
     pi.load_state_dict(ck["pi"])
     pi.eval()
     ids = torch.arange(C, device=dev)

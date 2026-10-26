@@ -1,4 +1,4 @@
-"""Spawn G1s on Newton/MuJoCo-Warp, report ordering and stepping throughput."""
+"""Spawn the active robot on Newton/MuJoCo-Warp, report ordering and stepping throughput."""
 
 import argparse
 import os
@@ -13,7 +13,9 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--num_envs", type=int, default=4096)
 parser.add_argument("--mj_contacts", type=int, default=1)
 add_launcher_args(parser)
+parser.add_argument("--robot", default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "origo"])
 args = parser.parse_args()
+os.environ["SUPERMIMIC_ROBOT"] = args.robot
 
 import torch
 from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg
@@ -24,13 +26,13 @@ from isaaclab.scene import InteractiveSceneCfg
 from isaaclab.sim import SimulationContext
 from isaaclab.utils import configclass, instantiate, replace
 
-from supermimic.robot import G1_CFG
+from supermimic.robot import ROBOT_CFG
 
 
 @configclass
 class SceneCfg(InteractiveSceneCfg):
     ground = AssetBaseCfg(prim_path="/World/ground", spawn=sim_utils.GroundPlaneCfg())
-    robot = replace(G1_CFG, prim_path="{ENV_REGEX_NS}/Robot")
+    robot = replace(ROBOT_CFG, prim_path="{ENV_REGEX_NS}/Robot")
 
 
 physics = NewtonCfg(

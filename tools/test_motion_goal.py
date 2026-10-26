@@ -4,6 +4,7 @@ import unittest
 
 import torch
 
+from supermimic.mdp import GOAL_FRAME_DIM, NUM_J
 from supermimic.motion import MotionLib
 
 
@@ -22,7 +23,7 @@ class MotionGoalTest(unittest.TestCase):
         lib.root_w = lib.root_v * 0.2
         lib.root_v_local = (lib.root_R.transpose(-1, -2) @ lib.root_v[..., None])[..., 0]
         lib.root_w_local = (lib.root_R.transpose(-1, -2) @ lib.root_w[..., None])[..., 0]
-        lib.q = t[:, None] + torch.arange(29, dtype=torch.float32)[None, :] * 0.01
+        lib.q = t[:, None] + torch.arange(NUM_J, dtype=torch.float32)[None, :] * 0.01
         lib.qd = lib.q + 2
 
     def expected(self, frames, count):
@@ -41,7 +42,7 @@ class MotionGoalTest(unittest.TestCase):
                     lib.root_v_local[future] if recorded else torch.zeros(3),
                     lib.root_w_local[future] if recorded else torch.zeros(3),
                     lib.q[future],
-                    lib.qd[future] * 0.1 if recorded else torch.zeros(29),
+                    lib.qd[future] * 0.1 if recorded else torch.zeros(NUM_J),
                 )))
             rows.append(torch.stack(row))
         return torch.stack(rows)
@@ -49,25 +50,25 @@ class MotionGoalTest(unittest.TestCase):
     def test_in_clip_goals_keep_recorded_features(self):
         frames = torch.tensor([0, 4])
         actual = self.lib.goal(frames, 2)
-        self.assertEqual(actual.shape, (2, 146))
-        torch.testing.assert_close(actual.reshape(2, 2, 73), self.expected(frames, 2))
+        self.assertEqual(actual.shape, (2, 2 * GOAL_FRAME_DIM))
+        torch.testing.assert_close(actual.reshape(2, 2, GOAL_FRAME_DIM), self.expected(frames, 2))
 
     def test_mixed_clip_boundaries_hold_pose_and_zero_only_padding(self):
         frames = torch.tensor([2, 6])
-        actual = self.lib.goal(frames, 4).reshape(2, 4, 73)
+        actual = self.lib.goal(frames, 4).reshape(2, 4, GOAL_FRAME_DIM)
         torch.testing.assert_close(actual, self.expected(frames, 4))
         for row, last_recorded in enumerate((0, 2)):
             end = self.lib.clip_end[row]
             recorded_velocity = torch.cat((self.lib.root_v_local[end],
                                            self.lib.root_w_local[end], self.lib.qd[end] * 0.1))
             torch.testing.assert_close(
-                torch.cat((actual[row, last_recorded, 9:15], actual[row, last_recorded, 44:])),
+                torch.cat((actual[row, last_recorded, 9:15], actual[row, last_recorded, 15 + NUM_J :])),
                 recorded_velocity,
             )
             padded = actual[row, last_recorded + 1:]
             self.assertEqual(torch.count_nonzero(padded[:, 9:15]).item(), 0)
-            self.assertEqual(torch.count_nonzero(padded[:, 44:]).item(), 0)
-            for pose_slice in (slice(0, 9), slice(15, 44)):
+            self.assertEqual(torch.count_nonzero(padded[:, 15 + NUM_J :]).item(), 0)
+            for pose_slice in (slice(0, 9), slice(15, 15 + NUM_J)):
                 torch.testing.assert_close(padded[:, pose_slice],
                     actual[row, last_recorded, pose_slice].expand(padded.shape[0], -1))
 
@@ -77,7 +78,7 @@ class MotionGoalTest(unittest.TestCase):
         frames = lib.clip_end.clone()
         before = tuple(value.clone() for value in lib.ref_state(frames))
         for _ in range(2):
-            actual = lib.goal(frames, 3).reshape(2, 3, 73)
+            actual = lib.goal(frames, 3).reshape(2, 3, GOAL_FRAME_DIM)
             torch.testing.assert_close(actual, self.expected(frames, 3))
         torch.testing.assert_close(frames, source["clip_end"], rtol=0, atol=0)
         for name, value in source.items():

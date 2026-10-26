@@ -8,6 +8,10 @@ import argparse
 import os
 import re
 import subprocess
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from supermimic.robots import get_robot
 
 os.environ.setdefault("MUJOCO_GL", "egl")
 # use the NVIDIA EGL vendor (GPU) rather than Mesa's CPU rasterizer when the image does not register it
@@ -19,13 +23,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-MJCF = os.path.join(ROOT, "data", "g1_description", "g1_29dof.xml")
 
 
-def two_robot_xml() -> str:
-    xml = open(MJCF).read()
-    xml = re.sub(r'meshdir="[^"]*"', 'meshdir="' + os.path.join(ROOT, 'data', 'g1_description') + '/"', xml)
-    body = xml[xml.index('<body name="pelvis"') : xml.index("</worldbody>")]
+def two_robot_xml(mjcf: str, mesh_dir: str, root_body: str) -> str:
+    xml = open(mjcf).read()
+    xml = re.sub(r'meshdir="[^"]*"', 'meshdir="' + mesh_dir + '/"', xml)
+    body = xml[xml.index(f'<body name="{root_body}"') : xml.index("</worldbody>")]
     ghost = re.sub(r' name="([^"]+)"', r' name="ref_\1"', body)
     ghost = re.sub(r'rgba="[^"]*"', 'rgba="0.35 0.65 1.0 0.25"', ghost)
     ghost = re.sub(r' (contype|conaffinity|group)="[^"]*"', "", ghost)
@@ -59,11 +62,14 @@ def main():
     ap.add_argument("--height", type=int, default=540)
     ap.add_argument("--title", type=str, default="")
     ap.add_argument("--global_ghost", action="store_true", help="draw the reference at its global xy instead of anchored to the robot")
+    ap.add_argument("--robot", default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "origo"])
     a = ap.parse_args()
 
+    spec = get_robot(a.robot)
+    n = spec.num_joints
     d = dict(np.load(a.traj))
     names = list(d["names"])
-    model = mujoco.MjModel.from_xml_string(two_robot_xml())
+    model = mujoco.MjModel.from_xml_string(two_robot_xml(spec.mjcf_path, spec.mesh_dir, spec.root_body))
     model.vis.headlight.ambient[:] = 0.45
     model.vis.headlight.diffuse[:] = 0.55
     data = mujoco.MjData(model)
@@ -92,12 +98,13 @@ def main():
             f = int(d["f"][tt, c])
             data.qpos[0:3] = d["root_p"][tt, c]
             data.qpos[3:7] = d["root_quat"][tt, c]
-            data.qpos[7:36] = d["q"][tt, c]
-            data.qpos[36:39] = d["ref_root_p"][f]
+            data.qpos[7 : 7 + n] = d["q"][tt, c]
+            g0 = 7 + n
+            data.qpos[g0 : g0 + 3] = d["ref_root_p"][f]
             if not a.global_ghost:  # anchor the reference to the robot's xy, as the tracking reward does
-                data.qpos[36:38] = d["root_p"][tt, c][:2]
-            data.qpos[39:43] = _mat_to_quat(d["ref_root_R"][f])
-            data.qpos[43:72] = d["ref_q"][f]
+                data.qpos[g0 : g0 + 2] = d["root_p"][tt, c][:2]
+            data.qpos[g0 + 3 : g0 + 7] = _mat_to_quat(d["ref_root_R"][f])
+            data.qpos[g0 + 7 : g0 + 7 + n] = d["ref_q"][f]
             mujoco.mj_kinematics(model, data)
             cam.lookat[:] = [data.qpos[0], data.qpos[1], 0.75]
             renderer.update_scene(data, camera=cam)
@@ -106,7 +113,7 @@ def main():
             label = f"{a.title}  {clip}  t={(f - int(d['clip_start'][c])) * 0.02:5.1f}s"
             if fell_at is not None:
                 label += "  [terminated]"
-            for xy, txt in (((16, 12), label), ((16, a.height - 38), "solid: simulated G1 policy (Isaac Lab + MuJoCo-Warp)   blue ghost: reference")):
+            for xy, txt in (((16, 12), label), ((16, a.height - 38), f"solid: simulated {a.robot} policy (Isaac Lab + MuJoCo-Warp)   blue ghost: reference")):
                 bb = draw.textbbox(xy, txt, font=font)
                 draw.rectangle((bb[0] - 6, bb[1] - 4, bb[2] + 6, bb[3] + 4), fill=(255, 255, 255))
                 draw.text(xy, txt, fill=(20, 20, 20), font=font)

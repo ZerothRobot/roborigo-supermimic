@@ -21,3 +21,22 @@ Times are local time (CEST, UTC+2) unless marked UTC. One GPU (RTX PRO 6000 Blac
 | 2026-10-21 19:23 | **REPRODUCED (both criteria)**: it 14000, 1.47 h train time (ckpt saved 2026-10-21 17:19:24 UTC = 19:19 CEST): eval normalized return 0.829 >= 0.82 AND 0/40 clips failed |
 | 2026-10-21 19:31 | Training stopped by request at it ~15700 (1.67 h train time); last checkpoint ckpt_014000 (the 40/40 one) |
 | 2026-10-21 19:44 | Reproduction video rendered (results/supermimic_lafan1_it14000_reproduced.mp4); container removed, GPU released |
+
+## 2026-10-26 — 本机复现（RTX 4090 48 GB，无 Docker，原生 uv 环境）
+
+时间均为 CST（UTC+8）。主机未安装 Docker，改用本机 Python 3.12 venv 安装同一套
+Isaac Lab 3 kit-less 依赖（Newton + MuJoCo-Warp）；训练与评估代码未改动。
+
+| 时间 | 里程碑 |
+|---|---|
+| 22:13 | 检查主机：RTX 4090 48 GB / 驱动 580 / CUDA 13.0；无 Docker，有可用的 sudo 与 uv |
+| 22:20 | 克隆 IsaacLab `main` @ 46d6cc3；`uv sync --frozen --extra importers --extra test` 完成 |
+| 22:26 | 下载 LAFAN1 G1 数据（40 段、264,705 帧）与 G1 描述；生成 `g1_29dof.xml` 与 `g1_29dof.usda` |
+| 22:30 | `tools/test_env.py` 通过：FK 位置误差 5.99e-7 m，状态回灌误差 0 |
+| 22:34 | G1 主训练启动（`logs/lafan1_main`，4096 envs，tmux `lafan1_main`）；评估 watcher 启动 |
+| 22:47 | 首个检查点 it 2000（0.21 h）：归一化回报 0.5507，12/40 终止（原 RTX PRO 6000：0.541，12/40） |
+| 22:48 | Origo 21 自由度迁移：`supermimic/robots` 参数化完成，Origo MJCF→USD 生成 |
+| 23:00 | Origo 数据重定向完成：40 段、264,705 帧（2.45 h），与 G1 数据帧数逐一对应 |
+| 23:04 | `tools/test_env.py --robot origo` 通过：FK 位置误差 1.80e-7 m；G1 回归数值逐位一致 |
+| 23:07 | Origo 训练冒烟通过（collect → 世界模型 → BPTT）；WM 误差收敛到 0.037 |
+| 23:09 | G1 评估 it 4000（0.52 h）：归一化回报 0.7353，3/40 终止（原：0.685，4/40） |

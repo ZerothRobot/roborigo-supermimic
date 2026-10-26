@@ -74,6 +74,11 @@ Then start the long-lived container (repository mounted at `/workspace/supermimi
 docker/run_container.sh 0 128g     # GPU index 0, 128 GB memory cap
 ```
 
+**Without Docker:** a native uv environment (Python 3.12, CUDA 13 wheels, no Kit) reproduces the
+same setup on the host; see [`docs/reproduction-zh.md`](docs/reproduction-zh.md) and run
+`tools/setup_local.sh`. `run_train.sh` detects the absence of the `supermimic` container and runs
+natively through tmux.
+
 ### 2. Data: LAFAN1 motions and the G1 model
 
 | What | Source | License | Goes to |

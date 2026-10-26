@@ -1,0 +1,130 @@
+# 本机复现与 Origo 迁移说明
+
+## 1. 环境
+
+复现主机未安装 Docker，因此不使用仓库原有的 kit-less 容器，而是在本机用 uv 建立
+Python 3.12 虚拟环境，安装同一套 Isaac Lab 3 kit-less 依赖。仿真后端仍为
+Newton + MuJoCo-Warp，不启用 Kit/PhysX。
+
+| 项目 | 实际值 |
+|---|---|
+| GPU | NVIDIA GeForce RTX 4090（48 GB），驱动 580.178.04，CUDA 13.0 |
+| CPU / 内存 | 30 线程 / 125 GB |
+| 系统 | Ubuntu 22.04.5 LTS |
+| Isaac Lab | `main` @ `46d6cc3`（VERSION 3.0.0），未修改 |
+| Python | 3.12.15（uv 管理） |
+| 关键依赖 | torch 2.11.0+cu130、warp-lang 1.17.0、mujoco 3.15.0、newton 1.8.0.dev0、isaaclab 41.0.0 |
+| 虚拟环境 | `origo-supermimic/.venv`（不入库） |
+
+系统包 `tmux`、`ffmpeg` 通过 apt 安装；EGL/GL/Vulkan 运行库沿用系统包。
+
+### 安装
+
+```bash
+cd /home/zero/Zeroth-Origo/origo-supermimic
+tools/setup_local.sh
+```
+
+脚本依次执行：
+
+1. 克隆并检出 IsaacLab 固定提交；
+2. `uv sync --frozen --inexact --extra importers --extra test`；
+3. `tools/download_data.sh` 下载 LAFAN1 G1 数据与 G1 描述，并生成 MJCF/USD；
+4. `tools/import_origo_assets.sh` 复制 Origo 描述并生成 USD；
+5. `tools/test_env.py` 对 G1 与 Origo 各跑一次状态/FK 校验。
+
+## 2. 数据
+
+| 数据 | 路径 | 规模 |
+|---|---|---|
+| LAFAN1 → G1（29 关节） | `data/lafan1_g1/` | 40 段，264,705 帧 @30 fps（2.45 h） |
+| LAFAN1 → Origo（21 关节） | `data/lafan1_origo/` | 40 段，264,705 帧 @30 fps（2.45 h） |
+
+Origo 数据由 `origo-retarget` 从同一批 G1 动作重定向：
+
+```bash
+PARALLEL=8 tools/retarget_lafan1_origo.sh
+```
+
+每段先 `robot_replay.py --no-viewer` 提取关键点，再 `robot_retarget.py` 做 IK，
+输出列格式为 `3 根位置 + 4 四元数 xyzw + 21 关节角`，关节顺序与 Origo MJCF 一致。
+重定向配置为 `origo-retarget/config/robot/origo.yaml`。
+
+## 3. G1 内部 demo 复现
+
+```bash
+./run_train.sh lafan1_main
+tmux attach -t lafan1_main
+```
+
+评估 watcher 与训练并行：
+
+```bash
+.venv/bin/python supermimic/evaluate.py --run_dir logs/lafan1_main --watch
+```
+
+每 2000 次迭代保存检查点，评估全部 40 段动作（每段从首帧播放一次、摩擦 1.0、
+无随机化与噪声、确定性策略）。成功判据沿用论文：归一化回报 ≥ 0.82 且 40/40 段不终止。
+
+## 4. Origo 迁移
+
+### 资产
+
+`tools/import_origo_assets.sh` 把 `origo-description/assets/origo` 复制为：
+
+```
+data/origo_description/
+├── mjcf/origo.xml
+├── meshes/*.STL
+└── origo.urdf
+data/origo_usd/origo/origo.usda     # MJCF 离线转换，含 Physics=mujoco 变体
+```
+
+### 机器人参数
+
+`supermimic/robots/origo.py` 的数值来源：
+
+- 关节名、顺序、限位、初始姿态：资产 manifest；
+- 刚度、阻尼、力矩、速度、armature、action_scale：`origo-description/config/actuators.yaml`；
+- 跟踪刚体：`origo-rl-isaaclab` 的 `ORIGO_BODY_NAMES`（12 个）。
+
+奖励尺度按身高比例收紧（位置 0.3→0.15 m、线速度 1.0→0.7 m/s、终止高度 0.25→0.15 m），
+其余阈值与论文一致。该组参数为初值，未做系统调优。
+
+### 训练与评估
+
+```bash
+./run_train.sh origo_main --robot origo
+.venv/bin/python supermimic/evaluate.py --run_dir logs/origo_main --robot origo --watch
+```
+
+### 渲染
+
+```bash
+.venv/bin/python supermimic/evaluate.py --run_dir logs/origo_main --robot origo \
+  --ckpt logs/origo_main/ckpt_XXXXXX.pt --record traj.npz
+.venv/bin/python tools/render.py traj.npz out.mp4 --robot origo --clips dance1_subject1 --seconds 10
+```
+
+## 5. 校验
+
+迁移过程中固定的回归检查：
+
+| 检查 | G1 | Origo |
+|---|---|---|
+| `tools/test_env.py` 状态回灌最大误差 | 0 | 0 |
+| FK 与仿真位置误差 | 5.99e-7 m | 1.80e-7 m |
+| 参考刚体 vs FK 位置误差 | 6.01e-8 m | 6.66e-8 m |
+| `tools/test_motion_goal.py` | 3 passed | 3 passed |
+| 训练冒烟（collect + WM + BPTT） | 通过 | 通过 |
+| 奖励开环回放（前 25 步归一化回报） | 0.6683 | 0.9273 |
+
+G1 的 FK 误差与奖励数值与迁移前逐位一致。
+
+## 6. 与仓库原有流程的差异
+
+1. 不使用 Docker 镜像，改为本机 uv venv；转换与训练命令相同。
+2. `run_train.sh` 在无 `supermimic` 容器时自动走本机 tmux 路径。
+3. G1 与 Origo 使用独立的 `torch.compile`/Warp 缓存目录（`.cache/<robot>/`），
+   避免不同关节数的编译图互相复用。
+4. `data/` 与 `logs/` 仍不入库；Origo 资产由脚本从 `origo-description` 复制生成。

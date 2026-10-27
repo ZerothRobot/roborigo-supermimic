@@ -155,6 +155,9 @@ data/origo_usd/origo/origo.usda     # MJCF 离线转换，含 Physics=mujoco 变
 .venv/bin/python tools/render.py traj.npz out.mp4 --robot origo --clips dance1_subject1 --seconds 10
 ```
 
+`tools/render.py` 只绘制可视几何（MJCF 中 `contype="0"` 的 mesh），碰撞代理
+（box / 凸包，Origo 的 `*_collision_*`）不会出现在渲染结果中；参考 ghost 同样只保留可视几何。
+
 ## 5. 校验
 
 迁移过程中固定的回归检查：

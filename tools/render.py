@@ -28,7 +28,12 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 def two_robot_xml(mjcf: str, mesh_dir: str, root_body: str) -> str:
     xml = open(mjcf).read()
     xml = re.sub(r'meshdir="[^"]*"', 'meshdir="' + mesh_dir + '/"', xml)
-    body = xml[xml.index(f'<body name="{root_body}"') : xml.index("</worldbody>")]
+    # 只保留可视几何（contype="0"），去掉碰撞代理（box / 凸包），否则渲染会画出碰撞体。
+    head, rest = xml.split("<worldbody>", 1)
+    world, tail = rest.split("</worldbody>", 1)
+    world = re.sub(r'<geom (?![^>]*contype="0")[^>]*/>', "", world)
+    xml = head + "<worldbody>" + world + "</worldbody>" + tail
+    body = world[world.index(f'<body name="{root_body}"') :]
     ghost = re.sub(r' name="([^"]+)"', r' name="ref_\1"', body)
     ghost = re.sub(r'rgba="[^"]*"', 'rgba="0.35 0.65 1.0 0.25"', ghost)
     ghost = re.sub(r' (contype|conaffinity|group)="[^"]*"', "", ghost)

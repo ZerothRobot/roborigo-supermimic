@@ -18,3 +18,7 @@ logs/
 results/analysis/
 # third-party paper
 *.pdf
+
+# 可复现基线模型（训练检查点与配套 ONNX）
+!baseline/
+!baseline/*.pt

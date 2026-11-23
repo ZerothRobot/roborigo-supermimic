@@ -38,7 +38,7 @@ parser.add_argument("--wm_only_iters", type=int, default=500, help="world-model-
 parser.add_argument("--lr_decay_iters", type=int, default=250_000)
 parser.add_argument("--ckpt_every", type=int, default=2000)
 parser.add_argument("--log_every", type=int, default=50)
-parser.add_argument("--robot", type=str, default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "origo"])
+parser.add_argument("--robot", type=str, default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "roborigo"])
 parser.add_argument("--motion_dir", type=str, default=None)
 parser.add_argument("--log_dir", type=str, default=os.path.join(REPO, "logs", "run"))
 parser.add_argument("--seed", type=int, default=0)
@@ -47,7 +47,7 @@ parser.add_argument("--amp", type=str, default="bf16", choices=["none", "bf16"],
 add_launcher_args(parser)
 args = parser.parse_args()
 os.environ["SUPERMIMIC_ROBOT"] = args.robot
-MOTION_DIR_DEFAULT = os.path.join(REPO, "data", "lafan1_origo" if args.robot == "origo" else "lafan1_g1")
+MOTION_DIR_DEFAULT = os.path.join(REPO, "data", "lafan1_roborigo" if args.robot == "roborigo" else "lafan1_g1")
 if args.motion_dir is None:
     args.motion_dir = MOTION_DIR_DEFAULT
 

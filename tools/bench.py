@@ -11,7 +11,7 @@ from supermimic.robots import ROBOT
 torch.backends.cuda.matmul.allow_tf32 = True
 dev = "cuda:0"
 kin = RobotKinematics(dev)
-motion = MotionLib.from_dir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "lafan1_origo" if ROBOT.name == "origo" else "lafan1_g1"), kin, dev)
+motion = MotionLib.from_dir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "lafan1_roborigo" if ROBOT.name == "roborigo" else "lafan1_g1"), kin, dev)
 mdp = MDP(kin, motion, torch.tensor(default_joint_pos_list(), device=dev))
 wm = WorldModel().to(dev)
 B = 2048

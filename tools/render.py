@@ -67,7 +67,7 @@ def main():
     ap.add_argument("--height", type=int, default=540)
     ap.add_argument("--title", type=str, default="")
     ap.add_argument("--global_ghost", action="store_true", help="draw the reference at its global xy instead of anchored to the robot")
-    ap.add_argument("--robot", default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "origo"])
+    ap.add_argument("--robot", default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "roborigo"])
     a = ap.parse_args()
 
     spec = get_robot(a.robot)

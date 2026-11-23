@@ -1,11 +1,11 @@
 # Copyright (c) 2026-2027 zh
 """
 内容：
-    将指定 Origo 重定向动作重采样为 SuperMimic 板端参考二进制。
+    将指定 RoboRigo 重定向动作重采样为 SuperMimic 板端参考二进制。
     保存根位置、根姿态、根速度、关节位置和关节速度，供未来目标窗口生成。
 
 用法：
-    python tools/export_reference_bin.py --motion-dir data/lafan1_origo \
+    python tools/export_reference_bin.py --motion-dir data/lafan1_roborigo \
         --clip walk1_subject1 run1_subject2 dance1_subject1 --output /tmp/references
 """
 
@@ -35,7 +35,7 @@ def main() -> None:
     parser.add_argument("--clip", nargs="+", required=True, help="一个或多个 CSV 文件名，不含扩展名")
     parser.add_argument("--output", type=Path, required=True, help="单个片段时为目标文件；多个片段时为输出目录")
     args = parser.parse_args()
-    os.environ["SUPERMIMIC_ROBOT"] = "origo"
+    os.environ["SUPERMIMIC_ROBOT"] = "roborigo"
     from supermimic.kinematics import RobotKinematics
     from supermimic.motion import MotionLib
     from supermimic.rotations import mat_to_quat
@@ -69,7 +69,7 @@ def main() -> None:
             stream.write(struct.pack("<IIdI", 1, len(rows), CONTROL_DT, ROW_FLOATS))
             stream.write(rows.tobytes())
         digest = hashlib.sha256(output.read_bytes()).hexdigest()
-        manifest = {"schema": "origo.supermimic.reference.v1", "clip": clip, "frames": len(rows),
+        manifest = {"schema": "roborigo.supermimic.reference.v1", "clip": clip, "frames": len(rows),
                     "dt_s": CONTROL_DT, "row_floats": ROW_FLOATS, "sha256": digest,
                     "source_csv": str(sources[clip])}
         manifest_path = output.with_suffix(output.suffix + ".json")

@@ -8,7 +8,7 @@
 # 用法：
 #     ./run_train.sh lafan1_main
 #     CPUS=0-23 ./run_train.sh lafan1_main
-#     ./run_train.sh origo_main --robot origo
+#     ./run_train.sh roborigo_main --robot roborigo
 #     PYTHON_BIN=/path/to/python ./run_train.sh smoke --num_envs 256
 
 set -euo pipefail

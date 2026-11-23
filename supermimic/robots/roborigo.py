@@ -1,10 +1,10 @@
 # Copyright (c) 2026-2027 zh
-"""Origo（21 自由度）描述。
+"""RoboRigo（21 自由度）描述。
 
 数值来源：
-- 关节名、顺序、限位、初始姿态：``origo-description/assets/origo``（资产 manifest）；
-- 执行器刚度、阻尼、力矩、速度、armature、action_scale：``origo-description/config/actuators.yaml``；
-- 跟踪刚体：``origo-rl-isaaclab`` 的 ``ORIGO_BODY_NAMES``（与重定向配置一致）。
+- 关节名、顺序、限位、初始姿态：``roborigo-description/assets/roborigo``（资产 manifest）；
+- 执行器刚度、阻尼、力矩、速度、armature、action_scale：``roborigo-description/config/actuators.yaml``；
+- 跟踪刚体：``roborigo-rl-isaaclab`` 的 ``ROBORIGO_BODY_NAMES``（与重定向配置一致）。
 """
 
 from __future__ import annotations
@@ -91,7 +91,7 @@ def _motor(joint_name: str) -> MotorSpec:
 
 
 SPEC = RobotSpec(
-    name="origo",
+    name="roborigo",
     joint_names=JOINT_NAMES,
     tracked_bodies=TRACKED_BODIES,
     motors={n: _motor(n) for n in JOINT_NAMES},
@@ -99,9 +99,9 @@ SPEC = RobotSpec(
     default_root_height=0.3617,
     root_body="base_link",
     torso_body="torso_link",
-    mjcf_path=os.path.join(DATA_DIR, "origo_description", "mjcf", "origo.xml"),
-    mesh_dir=os.path.join(DATA_DIR, "origo_description", "meshes"),
-    usd_path=os.path.join(DATA_DIR, "origo_usd", "origo", "origo.usda"),
+    mjcf_path=os.path.join(DATA_DIR, "roborigo_description", "mjcf", "roborigo.xml"),
+    mesh_dir=os.path.join(DATA_DIR, "roborigo_description", "meshes"),
+    usd_path=os.path.join(DATA_DIR, "roborigo_usd", "roborigo", "roborigo.usda"),
     # 奖励尺度按身高比例（0.368 / 0.793）收紧；姿态与角速度阈值沿用论文取值。
     reward={
         "body_pos_std": 0.15,

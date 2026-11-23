@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import os
 
-from . import g1, origo
+from . import g1, roborigo
 from .base import DATA_DIR, MotorSpec, RobotSpec
 
-SPECS = {spec.name: spec for spec in (g1.SPEC, origo.SPEC)}
+SPECS = {spec.name: spec for spec in (g1.SPEC, roborigo.SPEC)}
 DEFAULT_ROBOT = "g1"
 
 

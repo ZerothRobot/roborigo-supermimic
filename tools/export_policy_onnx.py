@@ -1,11 +1,11 @@
 # Copyright (c) 2026-2027 zh
 """
 内容：
-    将 SuperMimic Origo 检查点中的策略网络导出为板端 ONNX 模型。
+    将 SuperMimic RoboRigo 检查点中的策略网络导出为板端 ONNX 模型。
     导出模型接收 10 帧本体观测历史和 10 帧未来参考目标，输出 21 个动作。
 
 用法：
-    python tools/export_policy_onnx.py --checkpoint logs/origo_main/ckpt_016000.pt \
+    python tools/export_policy_onnx.py --checkpoint logs/roborigo_main/ckpt_016000.pt \
         --output artifacts/supermimic_policy.onnx
 """
 
@@ -30,7 +30,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--opset", type=int, default=17)
     args = parser.parse_args()
-    os.environ["SUPERMIMIC_ROBOT"] = "origo"
+    os.environ["SUPERMIMIC_ROBOT"] = "roborigo"
     from supermimic.mdp import GOAL_FRAME_DIM, OBS_DIM, NUM_J
     from supermimic.networks import Policy
     from supermimic.robots import ROBOT
@@ -67,8 +67,8 @@ def main() -> None:
         dynamo=False,
     )
     metadata = {
-        "schema": "origo.supermimic.v1",
-        "robot": "origo",
+        "schema": "roborigo.supermimic.v1",
+        "robot": "roborigo",
         "obs_dim": OBS_DIM,
         "history": hist,
         "goal_frames": goal_frames,

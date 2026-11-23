@@ -13,7 +13,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--num_envs", type=int, default=4096)
 parser.add_argument("--mj_contacts", type=int, default=1)
 add_launcher_args(parser)
-parser.add_argument("--robot", default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "origo"])
+parser.add_argument("--robot", default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "roborigo"])
 args = parser.parse_args()
 os.environ["SUPERMIMIC_ROBOT"] = args.robot
 

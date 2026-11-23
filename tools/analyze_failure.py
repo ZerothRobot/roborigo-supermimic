@@ -3,7 +3,7 @@
     分析记录的评估轨迹，定位终止原因并输出终止前的跟踪误差。
 
 用法：
-    python tools/analyze_failure.py results/origo_traj_12000.npz dance1_subject1 --robot origo
+    python tools/analyze_failure.py results/roborigo_traj_12000.npz dance1_subject1 --robot roborigo
 """
 
 import argparse
@@ -20,7 +20,7 @@ from supermimic.robots import get_robot
 parser = argparse.ArgumentParser(description="分析记录的动作跟踪失败轨迹。")
 parser.add_argument("trajectory", help="Recorded evaluation trajectory in NPZ format")
 parser.add_argument("clip", help="Motion clip name stored in the trajectory")
-parser.add_argument("--robot", default="g1", choices=["g1", "origo"], help="Robot variant used for evaluation")
+parser.add_argument("--robot", default="g1", choices=["g1", "roborigo"], help="Robot variant used for evaluation")
 args = parser.parse_args()
 
 spec = get_robot(args.robot)

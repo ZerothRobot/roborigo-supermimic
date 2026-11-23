@@ -8,7 +8,7 @@
 
 用法：
     python tools/mjcf_to_usd.py --robot g1
-    python tools/mjcf_to_usd.py --robot origo
+    python tools/mjcf_to_usd.py --robot roborigo
 """
 
 import argparse

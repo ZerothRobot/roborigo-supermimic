@@ -25,14 +25,14 @@ parser.add_argument("--run_dir", type=str, required=True)
 parser.add_argument("--watch", action="store_true")
 parser.add_argument("--ckpt", type=str, default=None, help="evaluate one checkpoint")
 parser.add_argument("--record", type=str, default=None, help="save trajectories (npz) for rendering")
-parser.add_argument("--robot", type=str, default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "origo"])
+parser.add_argument("--robot", type=str, default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "roborigo"])
 parser.add_argument("--motion_dir", type=str, default=None)
 parser.add_argument("--every", type=int, default=1, help="evaluate every n-th checkpoint")
 add_launcher_args(parser)
 args = parser.parse_args()
 os.environ["SUPERMIMIC_ROBOT"] = args.robot
 if args.motion_dir is None:
-    args.motion_dir = os.path.join(REPO, "data", "lafan1_origo" if args.robot == "origo" else "lafan1_g1")
+    args.motion_dir = os.path.join(REPO, "data", "lafan1_roborigo" if args.robot == "roborigo" else "lafan1_g1")
 
 import numpy as np
 import torch

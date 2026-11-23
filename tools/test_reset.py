@@ -3,7 +3,7 @@ import argparse, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from isaaclab.app import add_launcher_args, launch_simulation
 parser = argparse.ArgumentParser()
-parser.add_argument("--robot", default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "origo"])
+parser.add_argument("--robot", default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "roborigo"])
 add_launcher_args(parser); args = parser.parse_args()
 os.environ["SUPERMIMIC_ROBOT"] = args.robot
 import torch
@@ -13,7 +13,7 @@ from supermimic.mdp import MDP, NUM_J
 from supermimic.motion import MotionLib
 from supermimic.robot import default_joint_pos_list
 dev = "cuda:0"
-kin = RobotKinematics(dev); motion = MotionLib.from_dir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "lafan1_origo" if args.robot == "origo" else "lafan1_g1"), kin, dev)
+kin = RobotKinematics(dev); motion = MotionLib.from_dir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "lafan1_roborigo" if args.robot == "roborigo" else "lafan1_g1"), kin, dev)
 mdp = MDP(kin, motion, torch.tensor(default_joint_pos_list(), device=dev))
 sim_cfg = make_sim(dev, args)
 with launch_simulation(sim_cfg, args):

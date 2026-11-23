@@ -10,13 +10,13 @@ from isaaclab.app import add_launcher_args, launch_simulation
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--num_envs", type=int, default=64)
-parser.add_argument("--robot", default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "origo"])
+parser.add_argument("--robot", default=os.environ.get("SUPERMIMIC_ROBOT", "g1"), choices=["g1", "roborigo"])
 parser.add_argument("--motion_dir", default=None)
 add_launcher_args(parser)
 args = parser.parse_args()
 os.environ["SUPERMIMIC_ROBOT"] = args.robot
 if args.motion_dir is None:
-    args.motion_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "lafan1_origo" if args.robot == "origo" else "lafan1_g1")
+    args.motion_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "lafan1_roborigo" if args.robot == "roborigo" else "lafan1_g1")
 
 import torch
 

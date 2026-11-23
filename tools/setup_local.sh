@@ -3,7 +3,7 @@
 #
 # 内容：
 #     无 Docker 的本机环境安装：克隆固定提交的 Isaac Lab、用 uv 建立 Python 3.12
-#     虚拟环境并安装 kit-less 依赖，然后下载 LAFAN1 数据、生成 G1/Origo 资产。
+#     虚拟环境并安装 kit-less 依赖，然后下载 LAFAN1 数据、生成 G1/RoboRigo 资产。
 #     已有虚拟环境会被复用（uv sync 为增量安装）。
 #
 # 用法：
@@ -42,10 +42,10 @@ uv python install 3.12
 if [ "${SKIP_DATA:-0}" != "1" ]; then
   "$REPO/tools/download_data.sh"
 fi
-"$REPO/tools/import_origo_assets.sh"
+"$REPO/tools/import_roborigo_assets.sh"
 
 # ---------- 冒烟测试 ----------
 if [ "${SKIP_TEST:-0}" != "1" ]; then
   "$VENV/bin/python" "$REPO/tools/test_env.py" --num_envs 8
-  "$VENV/bin/python" "$REPO/tools/test_env.py" --robot origo --num_envs 8
+  "$VENV/bin/python" "$REPO/tools/test_env.py" --robot roborigo --num_envs 8
 fi

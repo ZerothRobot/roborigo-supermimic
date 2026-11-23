@@ -2,7 +2,7 @@
 
 ## 目标
 
-将训练完成的 SuperMimic Origo 21 自由度策略接入 `origo-deploy`，由 08「运行与监视」选择任务配置、同步源码与独立资产、构建板端程序并运行离线检查。主机端 `origo-deploy/main` 是唯一源码基准；板端只接收提交版本和部署附件。
+将训练完成的 SuperMimic RoboRigo 21 自由度策略接入 `roborigo-deploy`，由 08「运行与监视」选择任务配置、同步源码与独立资产、构建板端程序并运行离线检查。主机端 `roborigo-deploy/main` 是唯一源码基准；板端只接收提交版本和部署附件。
 
 ## 策略契约
 
@@ -15,16 +15,16 @@
 
 ## 资产流程
 
-1. 从 `logs/origo_main/ckpt_*.pt` 导出固定 batch 的 `supermimic_policy.onnx`，保留模型契约和 checkpoint 元数据。
+1. 从 `logs/roborigo_main/ckpt_*.pt` 导出固定 batch 的 `supermimic_policy.onnx`，保留模型契约和 checkpoint 元数据。
 2. 从选定的重定向 CSV 导出 50 Hz 参考动作二进制。
 3. 用 PyTorch 与 ONNX Runtime 对照固定输入，最大误差要求不超过 `1e-5`。
-4. `tasks/supermimic_origo/task.yaml` 声明策略资产及多个动作参考资产的路径、SHA-256、字节数、帧数和片段名。模型与参考数据作为独立附件保存在部署工作区，不提交到 Git。
+4. `tasks/supermimic_roborigo/task.yaml` 声明策略资产及多个动作参考资产的路径、SHA-256、字节数、帧数和片段名。模型与参考数据作为独立附件保存在部署工作区，不提交到 Git。
 5. 08 从干净的主机端 `main` 创建 Git bundle；根据提交中的任务清单打包全部附件。板端在部署锁下逐项验证附件并原子安装，记录源码提交号与附件 SHA-256。
 6. 数字孪生按清单提供多片段选择和只读预览；选中的片段与运行配置绑定，启动时再次核对部署清单和附件哈希。
 
 ## 多片段导出与预览
 
-导出工具支持一次指定多个片段并生成独立的 50 Hz 参考二进制，例如 `python tools/export_reference_bin.py --motion-dir data/lafan1_origo --clip walk1_subject1 run1_subject2 dance1_subject1 --output /tmp/references`。任务清单通过稳定片段键引用附件，预览按帧显示 21 轴位置；该显示只用于动作语义核对，不改变策略训练结果或机器人控制状态。部署面板可多选已校验片段并按顺序预览，同时单独指定运行片段。
+导出工具支持一次指定多个片段并生成独立的 50 Hz 参考二进制，例如 `python tools/export_reference_bin.py --motion-dir data/lafan1_roborigo --clip walk1_subject1 run1_subject2 dance1_subject1 --output /tmp/references`。任务清单通过稳定片段键引用附件，预览按帧显示 21 轴位置；该显示只用于动作语义核对，不改变策略训练结果或机器人控制状态。部署面板可多选已校验片段并按顺序预览，同时单独指定运行片段。
 
 ## 运行入场
 
@@ -42,4 +42,4 @@ SuperMimic 使用 `control.entry_joint_gate_deg = 5` 和 `guard.feedback_max_age
 - SuperMimic 单帧推理及姿态门控离线自检通过，输出 `device_calls=0`。
 - `speech_ft3` 499 帧离线回归继续通过，误差为 `1.19e-6`。
 - 08 已可选择任务资产附件；同步包验证任务声明、路径、大小与 SHA-256，并保留失败回滚。
-- 08 板端构建清单记录 `origo_operator`、`live_selftest` 和 `supermimic_selftest` 三个产物。
+- 08 板端构建清单记录 `roborigo_operator`、`live_selftest` 和 `supermimic_selftest` 三个产物。

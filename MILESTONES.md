@@ -36,23 +36,23 @@ Isaac Lab 3 kit-less 依赖（Newton + MuJoCo-Warp）。G1 主训练在机器人
 | 22:30 | `tools/test_env.py` 通过：FK 位置误差 5.99e-7 m，状态回灌误差 0 |
 | 22:34 | G1 主训练启动（`logs/lafan1_main`，4096 envs，tmux `lafan1_main`）；评估 watcher 启动 |
 | 22:47 | 首个检查点 it 2000（0.21 h）：归一化回报 0.5507，12/40 终止（原 RTX PRO 6000：0.541，12/40） |
-| 22:48 | Origo 资产迁入：复制 MJCF/网格并生成 `origo.usda`；`supermimic/robots` 参数化完成 |
-| 22:54 | Origo 数据重定向完成：40 段、264,705 帧（2.45 h），与 G1 数据帧数逐一对应 |
-| 22:58 | `tools/test_env.py --robot origo` 通过：FK 位置误差 1.80e-7 m；G1 回归数值逐位一致 |
-| 23:00 | Origo 训练冒烟通过（collect → 世界模型 → BPTT）；WM 误差收敛到 0.037 |
+| 22:48 | RoboRigo 资产迁入：复制 MJCF/网格并生成 `roborigo.usda`；`supermimic/robots` 参数化完成 |
+| 22:54 | RoboRigo 数据重定向完成：40 段、264,705 帧（2.45 h），与 G1 数据帧数逐一对应 |
+| 22:58 | `tools/test_env.py --robot roborigo` 通过：FK 位置误差 1.80e-7 m；G1 回归数值逐位一致 |
+| 23:00 | RoboRigo 训练冒烟通过（collect → 世界模型 → BPTT）；WM 误差收敛到 0.037 |
 | 23:09 | G1 评估 it 4000（0.52 h）：归一化回报 0.7353，3/40 终止（原：0.685，4/40） |
 | 23:40 | G1 评估 it 8000（1.05 h）：归一化回报 0.7885，2/40 终止（原：0.779，2/40） |
 | 23:57 | **G1 两项判据同时达成**：it 10000（1.32 h）归一化回报 0.8272 ≥ 0.82，0/40 终止（原：0.82 @ 1.2 h，0/40 @ 1.47 h） |
-| 00:05 | G1 训练在 it ~11150 手动停止（最后检查点 ckpt_010000）；释放 GPU 供 Origo 使用 |
+| 00:05 | G1 训练在 it ~11150 手动停止（最后检查点 ckpt_010000）；释放 GPU 供 RoboRigo 使用 |
 | 00:06 | 迁移后代码复评 ckpt_010000：0.8275，0/40，与原评估一致；渲染 `results/supermimic_rtx4090_g1.mp4`，绘制 `results/success_curve_rtx4090.png` |
-| 00:06 | Origo 主训练启动（`logs/origo_main`，4096 envs，tmux `origo_main`）；评估 watcher 启动 |
-| 00:22 | Origo 评估 it 2000（0.22 h）：0.4359，20/40 终止 |
-| 00:37 | Origo 评估 it 4000（0.46 h）：0.5752，13/40 终止 |
-| 00:52 | Origo 评估 it 6000（0.72 h）：0.7047，3/40 终止 |
-| 01:07 | Origo 评估 it 8000（0.96 h）：0.7168，4/40 终止 |
-| 01:21 | Origo 评估 it 10000（1.19 h）：0.7287，4/40 终止 |
-| 01:35 | **Origo 最优检查点** it 12000（1.43 h）：0.7690，1/40 终止（dance1_subject1） |
-| 01:49 | Origo 评估 it 14000（1.66 h）：0.7536，3/40 终止 |
-| 02:03 | Origo 评估 it 16000（1.90 h）：0.7622，3/40 终止；曲线进入平台期 |
-| 02:05 | Origo 训练在 it ~16450 停止（最后检查点 ckpt_016000，最优为 ckpt_012000） |
-| 02:06 | Origo 复评 ckpt_012000：0.7680，1/40；渲染 `results/supermimic_rtx4090_origo.mp4`，绘制 `results/origo_success_curve.png` |
+| 00:06 | RoboRigo 主训练启动（`logs/roborigo_main`，4096 envs，tmux `roborigo_main`）；评估 watcher 启动 |
+| 00:22 | RoboRigo 评估 it 2000（0.22 h）：0.4359，20/40 终止 |
+| 00:37 | RoboRigo 评估 it 4000（0.46 h）：0.5752，13/40 终止 |
+| 00:52 | RoboRigo 评估 it 6000（0.72 h）：0.7047，3/40 终止 |
+| 01:07 | RoboRigo 评估 it 8000（0.96 h）：0.7168，4/40 终止 |
+| 01:21 | RoboRigo 评估 it 10000（1.19 h）：0.7287，4/40 终止 |
+| 01:35 | **RoboRigo 最优检查点** it 12000（1.43 h）：0.7690，1/40 终止（dance1_subject1） |
+| 01:49 | RoboRigo 评估 it 14000（1.66 h）：0.7536，3/40 终止 |
+| 02:03 | RoboRigo 评估 it 16000（1.90 h）：0.7622，3/40 终止；曲线进入平台期 |
+| 02:05 | RoboRigo 训练在 it ~16450 停止（最后检查点 ckpt_016000，最优为 ckpt_012000） |
+| 02:06 | RoboRigo 复评 ckpt_012000：0.7680，1/40；渲染 `results/supermimic_rtx4090_roborigo.mp4`，绘制 `results/roborigo_success_curve.png` |

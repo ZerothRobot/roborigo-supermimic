@@ -3,7 +3,7 @@
 #
 # 内容：
 #     无 Docker 的本机环境安装：克隆固定提交的 Isaac Lab、用 uv 建立 Python 3.12
-#     虚拟环境并安装 kit-less 依赖，然后下载 LAFAN1 数据、生成 G1/RoboRigo 资产。
+#     虚拟环境并安装 kit-less 依赖，然后下载 LAFAN1 数据、生成 G1/Roborigo 资产。
 #     已有虚拟环境会被复用（uv sync 为增量安装）。
 #
 # 用法：

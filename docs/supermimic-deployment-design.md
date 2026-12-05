@@ -2,7 +2,7 @@
 
 ## 目标
 
-将训练完成的 SuperMimic RoboRigo 21 自由度策略接入 `roborigo-deploy`，由 08「运行与监视」选择任务配置、同步源码与独立资产、构建板端程序并运行离线检查。主机端 `roborigo-deploy/main` 是唯一源码基准；板端只接收提交版本和部署附件。
+将训练完成的 SuperMimic Roborigo 21 自由度策略接入 `roborigo-deploy`，由 08「运行与监视」选择任务配置、同步源码与独立资产、构建板端程序并运行离线检查。主机端 `roborigo-deploy/main` 是唯一源码基准；板端只接收提交版本和部署附件。
 
 ## 策略契约
 

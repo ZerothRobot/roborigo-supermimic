@@ -1,7 +1,7 @@
 # Copyright (c) 2026-2027 zh
 """
 内容：
-    将 SuperMimic RoboRigo 检查点中的策略网络导出为板端 ONNX 模型。
+    将 SuperMimic Roborigo 检查点中的策略网络导出为板端 ONNX 模型。
     导出模型接收 10 帧本体观测历史和 10 帧未来参考目标，输出 21 个动作。
 
 用法：

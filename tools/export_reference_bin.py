@@ -1,7 +1,7 @@
 # Copyright (c) 2026-2027 zh
 """
 内容：
-    将指定 RoboRigo 重定向动作重采样为 SuperMimic 板端参考二进制。
+    将指定 Roborigo 重定向动作重采样为 SuperMimic 板端参考二进制。
     保存根位置、根姿态、根速度、关节位置和关节速度，供未来目标窗口生成。
 
 用法：

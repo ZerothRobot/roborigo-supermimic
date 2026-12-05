@@ -1,5 +1,5 @@
 # Copyright (c) 2026-2027 zh
-"""RoboRigo（21 自由度）描述。
+"""Roborigo（21 自由度）描述。
 
 数值来源：
 - 关节名、顺序、限位、初始姿态：``roborigo-description/assets/roborigo``（资产 manifest）；

@@ -13,16 +13,16 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="${ROBORIGO_DESCRIPTION:-/home/zero/Zeroth-RoboRigo/roborigo-description}/assets/roborigo"
+SRC="${ROBORIGO_DESCRIPTION:-/home/zero/Zeroth-Roborigo/roborigo-description}/assets/roborigo"
 PYTHON_BIN="${PYTHON_BIN:-$REPO/.venv/bin/python}"
 
-[ -d "$SRC/mjcf" ] || { echo "[error] RoboRigo asset source not found: $SRC" >&2; exit 1; }
+[ -d "$SRC/mjcf" ] || { echo "[error] Roborigo asset source not found: $SRC" >&2; exit 1; }
 
 mkdir -p "$REPO/data/roborigo_description/mjcf" "$REPO/data/roborigo_description/meshes"
 cp -f "$SRC/mjcf/roborigo.xml" "$REPO/data/roborigo_description/mjcf/roborigo.xml"
 cp -f "$SRC/urdf/roborigo.urdf" "$REPO/data/roborigo_description/roborigo.urdf"
 cp -f "$SRC"/meshes/*.STL "$REPO/data/roborigo_description/meshes/"
-echo "copied RoboRigo description: $(ls "$REPO/data/roborigo_description/meshes" | wc -l) meshes"
+echo "copied Roborigo description: $(ls "$REPO/data/roborigo_description/meshes" | wc -l) meshes"
 
 if [ "${SKIP_USD:-0}" = "1" ]; then
   echo "skip USD conversion"

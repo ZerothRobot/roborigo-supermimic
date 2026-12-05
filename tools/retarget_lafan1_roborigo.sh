@@ -2,7 +2,7 @@
 # Copyright (c) 2026-2027 zh
 #
 # 内容：
-#     用 roborigo-retarget 把 LAFAN1 的 G1 重定向动作批量转换为 RoboRigo 关节轨迹，
+#     用 roborigo-retarget 把 LAFAN1 的 G1 重定向动作批量转换为 Roborigo 关节轨迹，
 #     输出到 data/lafan1_roborigo/*.csv（3 根位置 + 4 四元数 xyzw + 21 关节角），
 #     可直接被 supermimic.motion.MotionLib 读取。
 #
@@ -13,7 +13,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-RETARGET_REPO="${RETARGET_REPO:-/home/zero/Zeroth-RoboRigo/roborigo-retarget}"
+RETARGET_REPO="${RETARGET_REPO:-/home/zero/Zeroth-Roborigo/roborigo-retarget}"
 SRC_DIR="${SRC_DIR:-$REPO/data/lafan1_g1}"
 OUT_DIR="${OUT_DIR:-$REPO/data/lafan1_roborigo}"
 LOG_DIR="${LOG_DIR:-$REPO/logs/retarget}"

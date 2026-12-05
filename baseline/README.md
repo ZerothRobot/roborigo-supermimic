@@ -1,6 +1,6 @@
-# RoboRigo SuperMimic 基线
+# Roborigo SuperMimic 基线
 
-本目录保存 RoboRigo SuperMimic 的基线训练检查点及其对应 ONNX 策略。
+本目录保存 Roborigo SuperMimic 的基线训练检查点及其对应 ONNX 策略。
 
 | 文件 | 说明 |
 |---|---|

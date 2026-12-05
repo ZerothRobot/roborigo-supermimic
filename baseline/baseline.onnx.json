@@ -102,7 +102,7 @@
     "ckpt_every": 2000,
     "log_every": 50,
     "robot": "roborigo",
-    "motion_dir": "/home/zero/Zeroth-RoboRigo/roborigo-supermimic/data/lafan1_roborigo",
+    "motion_dir": "/home/zero/Zeroth-Roborigo/roborigo-supermimic/data/lafan1_roborigo",
     "log_dir": "logs/roborigo_main_v4",
     "seed": 0,
     "resume": "logs/roborigo_main_v3/last.pt",

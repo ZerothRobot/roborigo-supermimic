@@ -1,207 +1,247 @@
-# SuperMimic reproduction on Isaac Lab 3 (kit-less, MuJoCo-Warp)
+# Roborigo-SuperMimic
 
-**Unofficial** reproduction of *SuperMimic: Scaling Humanoid Whole-Body Control with One Differentiable World
-Model* (arXiv 2610.28480) — no official code is released, so everything here is implemented from
-the paper. Target experiment: the controlled LAFAN1 comparison (Fig. 4a): 40 G1-retargeted LAFAN1
-clips (2.45 h), one GPU; the paper reaches evaluation normalized return 0.82 after 1.2 h on an H100.
+**An unofficial SuperMimic implementation for the 21-DoF Roborigo humanoid, with the 29-DoF Unitree G1 reproduction kept as a regression baseline.**
 
-Author: **Chong Zhang** (ETH Zurich). License: [MIT](LICENSE).
+English | [简体中文](README_zh.md)
 
-> **Disclaimer:** this repository was speed-vibecoded in 1 hour with an AI coding
-> assistant. It
-> deliberately does not live under any lab's organization, because the code is too much "slop"
-> for that: fast and unreviewed. Use it at
-> your own risk.
+This repository reproduces *SuperMimic: Scaling Humanoid Whole-Body Control with One Differentiable
+World Model* (Liao et al., CoRL 2026, [arXiv:2610.28480](https://arxiv.org/abs/2610.28480)) on
+Isaac Lab 3 without Kit, using Newton with the MuJoCo-Warp solver. No official code was available
+when this reproduction was built, so it is derived from the paper. It started from Chong Zhang's G1
+reproduction; this fork adds a robot-parameterized training stack and the Roborigo embodiment.
 
-> **One G1 motion tracker for all 40 LAFAN1 clips, trained in only ~1.5 GPU-hours**
-> (1.47 h on a single RTX PRO 6000): evaluation return **0.829** with **0/40 failed clips**.
-> For scale, the paper's PPO-in-simulator baseline does not reach return 0.82 within 18 h on up to
-> 8 GPUs.
+> **Status.** Research code, not affiliated with the SuperMimic authors. The Roborigo baseline reaches
+> **0.8177 normalized return with 0/40 early terminations** after 94k iterations and 10.1 GPU-hours
+> on one RTX 4090, still **0.0023 below the 0.82 target**. The G1 reference reaches **0.8272 with
+> 0/40** after 10k iterations and 1.32 h. The baseline checkpoint and ONNX export are in
+> [`baseline/`](baseline/).
 
-![SuperMimic G1 tracking LAFAN1 motions](results/supermimic_lafan1_highlight.gif)
+## Results
 
-*Solid robot: the trained policy simulated in Isaac Lab with MuJoCo-Warp. Blue ghost: the reference
-motion. Clips: dance, jumps, fall-and-get-up, sprint.*
+Target experiment: the controlled LAFAN1 comparison of Fig. 4a, with 40 retargeted clips (about
+2.45 h of motion) on one GPU. Success means **normalized return >= 0.82 and 0/40 clips terminated
+early**. Evaluation plays each clip once from its first frame with friction 1.0, no randomization,
+no noise, and a deterministic policy.
 
-Progress and timestamps: [MILESTONES.md](MILESTONES.md).
+### Roborigo
+
+Four resumed runs (`roborigo_main` -> `_v2` -> `_v3` -> `_v4`); wall time is cumulative.
+
+| Run | Iteration | Train time (h) | Normalized return | Failed clips |
+|---|---:|---:|---:|---:|
+| v1 | 2,000 | 0.22 | 0.4359 | 20/40 |
+| v1 | 12,000 | 1.43 | 0.7690 | 1/40 |
+| v3 | 52,000 | 5.68 | 0.8079 | 0/40 |
+| v4 | 82,000 | 8.85 | 0.8172 | 0/40 |
+| **v4** | **94,000** | **10.12** | **0.8177** | **0/40** |
+| v4 | 100,000 | 10.75 | 0.8149 | 1/40 |
+
+The run plateaued at 0.81-0.82 and did not cross 0.82 in the evaluated range. The best checkpoint is
+`roborigo_main_v4/ckpt_094000.pt`. Checkpoints up to 120k exist locally but were not evaluated.
+Walk clips score highest and `fallAndGetUp` clips lowest; per-clip values are in
+`logs/roborigo_main_v4/ckpt_094000_eval.json`. The tracked first-run curve is
+[`results/roborigo_success_curve.png`](results/roborigo_success_curve.png) (v1 only).
+
+### G1 vs Roborigo
+
+G1 is the 29-DoF reference. Below, both robots track the same LAFAN1 clip and reference; each panel
+is auto-framed by robot height.
+
+![G1 and Roborigo tracking the same LAFAN1 clip](results/g1_vs_roborigo.gif)
+
+*Left: G1 (29 DoF, `ckpt_010000`). Right: Roborigo (21 DoF, `ckpt_012000`). Same clip
+(`dance2_subject1`), solid robots only.*
+
+## How it works
+
+The simulator is used only for data collection. A differentiable world model then substitutes for
+physics during policy optimization:
+
+1. Collect transitions with the current policy, action noise, and return-based reset sampling. The
+   analytic MDP heads label each transition with reward and termination.
+2. Fit `f_omega(s, a, xi)` to predict frame-local state increments over `k`-step windows, using
+   heading-invariant state features, actions, and the simulation context
+   `xi` (friction, joint offsets, torso CoM offset).
+3. Imagine `H = 32` steps from replay states, backpropagate through the analytic reward, and train
+   the critic on GAE targets with a bootstrap.
+
+The deterministic policy encodes the 10 future reference frames into a 32-D latent and decodes it
+with a 10-frame observation history. Training uses 4096 envs, a 1000-step replay buffer per env,
+UTD 0.4, 10 world-model batches of 2048 windows, and 4096 imagined rollouts per iteration.
+
+## Robots
+
+| | Roborigo | G1 |
+|---|---|---|
+| Degrees of freedom | 21 (12 legs, 1 torso, 8 arms) | 29 |
+| Tracked bodies | 12 | 14 |
+| Default root height | 0.3617 m | 0.76 m |
+| Observation / state dim | 75 / 55 | 99 / 71 |
+| Goal frame / action dim | 57 / 21 | 73 / 29 |
+| Actuators | `roborigo-description/config/actuators.yaml` | BeyondMimic 10 Hz formula |
+| CLI | `--robot roborigo` | `--robot g1` (default) |
+
+Roborigo has mirrored leg limits and axes, 12 tracked bodies, and no wrist, head, or waist
+pitch/roll joints. **The default robot is still `g1`; pass `--robot roborigo` for Roborigo
+commands.** `SUPERMIMIC_ROBOT` can also select the robot.
 
 ## Layout
 
-| Path | What |
+| Path | Contents |
 |---|---|
-| `IsaacLab/` | Isaac Lab `main` @ 46d6cc3 (VERSION 3.0.0), unmodified — cloned by `tools/setup.sh`, not tracked |
-| `docker/` | `Dockerfile`: `supermimic:latest` = `isaac-lab-kitless:main-46d6cc3` (built from `IsaacLab/docker/Dockerfile.kitless`) + tmux, ffmpeg, gcc (for `torch.compile`); `run_container.sh` |
-| `data/` | not tracked; `tools/download_data.sh` fetches LAFAN1 G1 retargets (HF `lvhaidong/LAFAN1_Retargeting_Dataset`) and the G1 URDF/meshes, then builds `g1_29dof.xml` (MJCF) and the USD |
-| `supermimic/` | implementation (see below) |
-| `tools/` | setup, asset conversion, tests, benchmark, plotting, rendering, failure analysis |
-| `logs/<run>/` | not tracked: `train_log.csv`, `eval.csv`, checkpoints, stdout |
-| `results/` | success curve and highlight GIF (full videos are rendered locally with `tools/render.py`) |
+| `supermimic/` | Training, world model, policy, MDP, simulator wrapper |
+| `supermimic/robots/` | `RobotSpec` definitions for `g1` and `roborigo` |
+| `tools/` | Setup, conversion, retargeting, tests, plotting, rendering, export |
+| `baseline/` | Tracked Roborigo checkpoint, ONNX model, and metadata |
+| `docs/` | Chinese reproduction, migration, and deployment notes |
+| `docker/` | Kit-less runtime image and container launcher |
+| `data/`, `logs/`, `IsaacLab/` | Generated locally; not tracked |
+| `results/` | Tracked plots and the G1/Roborigo comparison GIF; videos are ignored |
 
 ## Setup
 
-Neither Isaac Lab nor any data is included in this repository; the steps below fetch them.
+Requirements: Linux, an NVIDIA GPU (RTX 4090 tested; RTX PRO 6000 for the original G1 run), a CUDA
+13-capable driver (580 tested), `git`, `uv`, `tmux`, `ffmpeg`, and about 20 GB of disk. Isaac Lab is
+pinned to [`46d6cc3`](https://github.com/isaac-sim/IsaacLab/commit/46d6cc3d7b115906fad12efd372fbf69f4e3d3ed)
+(VERSION 3.0.0) and used unmodified.
 
-**Requirements:** Linux, an NVIDIA GPU (tested: RTX PRO 6000 Blackwell, driver 580 / CUDA 13),
-Docker with the NVIDIA Container Toolkit (`docker run --gpus` must work), ~20 GB of disk for the
-images and ~0.2 GB for the data.
+### Native / uv (tested)
 
-Physics: Newton with the MuJoCo-Warp solver (`NewtonCfg(MJWarpSolverCfg(...))`), no Kit, no PhysX;
-50 Hz control, 4 substeps of 5 ms, implicitfast integrator, MuJoCo collision pipeline.
-
-### 1. Isaac Lab (kit-less Docker image)
-
-The code runs against Isaac Lab 3 `main` at commit
-[`46d6cc3`](https://github.com/isaac-sim/IsaacLab/commit/46d6cc3d7b115906fad12efd372fbf69f4e3d3ed)
-(VERSION 3.0.0), unmodified, inside Isaac Lab's **kit-less** image (no Isaac Sim / Kit, no PhysX).
-Newer `main` commits may work but are untested.
+Roborigo asset import and retargeting need two sibling checkouts that are not vendored here:
 
 ```bash
-tools/setup.sh
+export ROBORIGO_DESCRIPTION=/path/to/roborigo-description
+export RETARGET_REPO=/path/to/roborigo-retarget
+tools/setup_local.sh
 ```
 
-which is equivalent to:
+The script clones Isaac Lab, runs `uv sync --frozen --inexact --extra importers --extra test`,
+downloads the G1 data, imports/converts both robots to MJCF/USD, and runs `tools/test_env.py` for
+both. `SKIP_TEST=1` skips the smoke tests; `SKIP_DATA=1` skips the G1 download.
 
-```bash
-git clone https://github.com/isaac-sim/IsaacLab.git
-git -C IsaacLab checkout 46d6cc3d7b115906fad12efd372fbf69f4e3d3ed
-(cd IsaacLab && docker build -f docker/Dockerfile.kitless -t isaac-lab-kitless:main-46d6cc3 .)
-docker build -t supermimic:latest docker/     # + tmux, ffmpeg, gcc, NVIDIA EGL vendor file
-```
+### Data
 
-Then start the long-lived container (repository mounted at `/workspace/supermimic`):
+Neither Isaac Lab nor data is tracked. Each robot has 40 clips and 264,665 frames at 30 fps (about
+2.45 h). A CSV has `7 + N` columns: root position, root quaternion `xyzw`, and `N` joint angles.
 
-```bash
-docker/run_container.sh 0 128g     # GPU index 0, 128 GB memory cap
-```
-
-**Without Docker:** a native uv environment (Python 3.12, CUDA 13 wheels, no Kit) reproduces the
-same setup on the host; see [`docs/reproduction-zh.md`](docs/reproduction-zh.md) and run
-`tools/setup_local.sh`. `run_train.sh` detects the absence of the `supermimic` container and runs
-natively through tmux.
-
-### 2. Data: LAFAN1 motions and the G1 model
-
-| What | Source | License | Goes to |
+| Asset | Source | Destination | License |
 |---|---|---|---|
-| 40 LAFAN1 clips retargeted to the 29-DoF G1 (30 fps CSV: root pos, root quat xyzw, 29 joint angles) | HF [`lvhaidong/LAFAN1_Retargeting_Dataset`](https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset), folder `g1/` | CC BY-NC-ND 4.0 (Ubisoft La Forge) | `data/lafan1_g1/*.csv` |
-| G1 description `g1_29dof_rev_1_0.urdf` + meshes (the model the clips were retargeted to) | same dataset, folder `robot_description/g1/` | BSD-3-Clause (Unitree) | `data/g1_description/` |
-
-With the container from step 1 running:
+| G1 LAFAN1 clips + description | HF `lvhaidong/LAFAN1_Retargeting_Dataset` | `data/lafan1_g1/`, `data/g1_description/` | CC BY-NC-ND 4.0; G1 BSD-3 |
+| Roborigo description | `roborigo-description` sibling | `data/roborigo_description/` | Apache-2.0 |
+| Roborigo clips | `roborigo-retarget` from the G1 clips | `data/lafan1_roborigo/` | Derived from LAFAN1; not redistributed |
 
 ```bash
 tools/download_data.sh
+tools/import_roborigo_assets.sh
+PARALLEL=8 tools/retarget_lafan1_roborigo.sh
 ```
 
-It downloads both, then converts the robot inside the container:
-`tools/urdf_to_mjcf.py` compiles the URDF into `data/g1_description/g1_29dof.xml` (free-floating
-pelvis), and `tools/mjcf_to_usd.py` converts that MJCF to `data/g1_usd/g1_29dof/g1_29dof.usda`,
-which Isaac Lab spawns. The conversion is offline because the kit-less importers cannot run inside
-an Isaac Lab process (see Deviations). Expected result:
+USD conversion is offline because the kit-less importers cannot run inside a live Isaac Lab
+process; `tools/mjcf_to_usd.py` produces the `Physics=mujoco` variant once.
 
-```
-data/
-├── lafan1_g1/                  40 CSVs (dance, fallAndGetUp, fight, jumps, run, sprint, walk)
-├── g1_description/
-│   ├── g1_29dof_rev_1_0.urdf
-│   ├── g1_29dof.xml            generated MJCF
-│   └── meshes/*.STL            38 meshes
-└── g1_usd/g1_29dof/            generated USD (+ payloads/)
-```
-
-Check: `ls data/lafan1_g1 | wc -l` prints `40`, and the clips total 264,705 frames at 30 fps
-(2.45 h). `tools/test_env.py` checks the converted robot against the reference motions (FK vs.
-simulator should agree to ~1e-6):
+### Docker
 
 ```bash
-docker exec supermimic python tools/test_env.py
+tools/setup.sh
+docker/run_container.sh 0 128g
 ```
+
+`run_train.sh` detects the `supermimic` container and otherwise uses `.venv`. For Roborigo inside
+Docker, make the description checkout available and set `PYTHON_BIN=python` for the asset scripts.
+Do not use `ulimit -v`; cap memory with the container cgroup instead.
 
 ## Usage
 
 ```bash
-CPUS=0-23 ./run_train.sh lafan1_main          # training in tmux session 'lafan1_main' (optional CPU pinning)
-docker exec -it supermimic tmux attach -t lafan1_main
-docker exec supermimic tmux new -d -s eval_main "cd /workspace/supermimic && python supermimic/evaluate.py --run_dir logs/lafan1_main --watch"
-docker exec supermimic python tools/plot.py logs/lafan1_main --out results/success_curve.png
-docker exec supermimic python supermimic/evaluate.py --run_dir logs/lafan1_main --ckpt logs/lafan1_main/ckpt_014000.pt --record traj.npz
-docker exec supermimic python tools/render.py traj.npz out.mp4 --clips dance2_subject1 --seconds 10
+# Verify
+.venv/bin/python tools/test_env.py --num_envs 8
+.venv/bin/python tools/test_env.py --robot roborigo --num_envs 8
+.venv/bin/python -m pytest -q tools/test_motion_goal.py
+
+# Train (tmux) and evaluate
+./run_train.sh roborigo_v4 --robot roborigo
+.venv/bin/python supermimic/evaluate.py --run_dir logs/roborigo_v4 --robot roborigo --watch
+
+# Evaluate one checkpoint and record trajectories
+.venv/bin/python supermimic/evaluate.py --run_dir logs/roborigo_main_v4 --robot roborigo \
+  --ckpt logs/roborigo_main_v4/ckpt_094000.pt --record results/roborigo_traj_094000.npz
+
+# Plot and render
+.venv/bin/python tools/plot.py logs/roborigo_main --out results/roborigo_success_curve_v1.png
+.venv/bin/python tools/render.py results/roborigo_traj_094000.npz results/roborigo_094000.mp4 \
+  --robot roborigo --clips walk1_subject1 dance2_subject1 --seconds 10
 ```
 
-The first iterations are slow while `torch.compile` builds its kernels (cached in `.cache/`).
-Checkpoints are written every 2000 iterations to `logs/<run>/`; the eval watcher scores each on all
-40 clips and appends to `logs/<run>/eval.csv`.
+Training writes checkpoints every 2000 iterations to `logs/<run>/`; the first iterations are slow
+while `torch.compile` builds kernels. The evaluator scores every clip and appends to `eval.csv`.
+Rendering uses MuJoCo EGL and `ffmpeg` and excludes collision proxies.
 
-## Result (LAFAN1, 40 clips, one RTX PRO 6000 Blackwell)
+## Baseline and export
 
-Evaluation return 0.824 at 1.24 h of training (paper: 0.82 at 1.2 h on an H100) and 0.829 with
-**0/40 failed clips** at 1.47 h (iteration 14000).
+`baseline/baseline.pt` is a copy of `ckpt_094000.pt`; `baseline.onnx` is its policy export, and the
+JSON manifest records the contract, checkpoint args, SHA-256, and parity result. Both large files
+use Git LFS (`git lfs pull`).
 
-![success curve](results/success_curve.png)
+| Tensor | Shape | Meaning |
+|---|---|---|
+| `obs_hist` | `[1, 10, 75]` float32 | 10-frame proprioceptive history |
+| `goal` | `[1, 570]` float32 | 10 future reference frames, 57 values each |
+| `actions` | `[1, 21]` float32 | normalized joint actions at 50 Hz |
 
-## Implementation (paper section -> file)
+The 75-D observation is `q - q_default - joint_offset` (21), `qd` (21), body angular velocity (3),
+projected gravity (3), previous action (21), and reference-root relative orientation 6D (6). The
+57-D goal is root position delta (3), root orientation 6D (6), root local linear/angular velocity
+(3+3), joint positions (21), and joint velocities ×0.1 (21). At deployment the joint target is
+`default_joint_pos + action_scale * action`; the joint-offset term is zero without randomization.
 
-* G1 29-DoF, BeyondMimic actuators (10 Hz natural frequency, damping ratio 2, motor armatures,
-  action scale 0.25·τmax/Kp) — `supermimic/robot.py`.
-* Reference library: 30 -> 50 Hz resampling, finite-difference velocities, FK of 14 tracked bodies,
-  1 s bins — `supermimic/motion.py`, differentiable torch FK `supermimic/kinematics.py`
-  (matches the simulator's link poses/velocities to 1e-6).
-* MDP (App. A): observation (q−q0, q̇, IMU ω, projected gravity, a_{t−1}; 10-frame history; Table A.1
-  noise), K=10 future reference frames as the goal, BeyondMimic tracking reward without the
-  self-collision term and joint-limit weight −2, termination |e_z|>0.25 m or e_tilt>0.8, sim context
-  ξ = (friction U[0.3,1.2], joint offsets U[±0.01], torso CoM offset) — `supermimic/mdp.py`.
-* Simulator wrapper with return-based reset sampling (50% uniform / 40% softmax(−25 G_b/G_max) /
-  10% past-softmax) — `supermimic/env.py`.
-* World model f_ω: MLP(2048,2048,2048) on heading-invariant state features + action + ξ, predicting
-  frame-local increments; fit on k=8-step autoregressive windows (Eq. 1); analytic reward,
-  observation and termination heads — `supermimic/networks.py`, `supermimic/train.py`.
-* Policy: motion encoder MLP(2048,1024,512,256)->z∈R^32 (tanh), shared decoder
-  MLP(2048,1024,512,256); critic MLP(256,128). BPTT over H=32 imagined steps from replay-buffer
-  states with a soft survival weight and critic bootstrap (Eq. 2); critic on GAE(λ=0.95) targets
-  (Eq. 3), 5 epochs × 4 minibatches.
-* Hyperparameters as Table A.5: 4096 envs, buffer 1000 steps/env, action noise N(0, 0.1²),
-  UTD 0.4 (2.5 vectorized sim steps per iteration), 10 WM batches of 2048 windows per iteration,
-  4096 imagined rollouts, Adam lr 2e-4 (policy β=(0.9,0.95)), cosine decay to 0.03× over 250k
-  iterations, grad clip 1.0 (+ element-wise 0.1 for the policy), γ=0.99.
-* Evaluation (App. F.1): each clip once from its first frame, friction 1.0, no DR/noise,
-  deterministic policy; failure = training termination — `supermimic/evaluate.py`.
+```bash
+.venv/bin/python tools/export_policy_onnx.py --checkpoint baseline/baseline.pt \
+  --output baseline/baseline.onnx
 
-## Deviations / choices not specified by the paper
+.venv/bin/python tools/export_reference_bin.py --motion-dir data/lafan1_roborigo \
+  --clip walk1_subject1 run1_subject2 --output artifacts/references
+```
 
-* **Self-collisions disabled** in the simulator (speed); robot–ground contacts use the URDF's
-  convex mesh hulls and foot spheres.
-* **bf16 autocast for MLP matmuls** (paper: TF32). On this RTX PRO 6000 it is 24 % faster; all
-  state integration, FK and rewards stay fp32.
-* Reward, observation and termination heads are **analytic** (allowed by §3.2); termination in
-  imagination is a sigmoid-softened version of the hard thresholds.
-* The policy observation additionally contains the reference root orientation relative to the
-  robot root (6D), i.e. BeyondMimic's `motion_anchor_ori_b` — IMU-observable; no global position.
-* 500 world-model-only warm-up iterations before policy updates start.
-* Torso-CoM and friction are randomized once per environment at start-up (BeyondMimic's
-  start-up events); joint offsets are resampled every episode. Episodes time out after 10 s or at
-  the clip end (bootstrapped, not terminal).
-* Do not run under a virtual-memory `ulimit -v`: Isaac Lab + Warp reserve ~430 GB of *virtual*
-  address space (CUDA VA reservations; RSS ~3 GB) and Warp's CUDA-graph capture needs its mempool,
-  which cannot initialize under such a limit. Cap memory with the container's cgroup
-  (`--memory`) instead. Rootless docker ignores `--cpuset-cpus`; pin CPUs with `taskset`
-  (`CPUS=...` in `run_train.sh`).
-* Asset import: the kit-less URDF/MJCF importers fail inside a running Isaac Lab process
-  (`PhysxJointAPI` schema not registered), so the USD is converted once, offline, by
-  `tools/mjcf_to_usd.py` (registers the importer's schema plugin first) and spawned with
-  `UsdFileCfg(variants={"Physics": "mujoco"})`.
+The ONNX export is Roborigo-only and checks parity (`7.39e-6` max error for the baseline). The
+reference binary is 50 Hz, starts with `SMXGREF1`, and stores 55 float32 values per frame (root
+position/quaternion/velocities, 21 joint positions, 21 joint velocities) plus a JSON manifest. The
+board-side controller is not included; see
+[`docs/supermimic-deployment-design.md`](docs/supermimic-deployment-design.md).
 
-## Attribution and licenses
+## Implementation and validation
 
-* Method: Q. Liao, Y. Shao, J. Long, K. Zakka, R. Horowitz, P. Abbeel, K. Sreenath,
-  *SuperMimic: Scaling Humanoid Whole-Body Control with One Differentiable World Model*,
-  CoRL 2026, arXiv:2610.28480. This code is an independent re-implementation, not affiliated with
-  the authors.
-* Isaac Lab (BSD-3-Clause), Newton and MuJoCo-Warp (Apache-2.0) are used unmodified.
-* LAFAN1 motions (Ubisoft La Forge): CC BY-NC-ND 4.0; G1 retargets and description by Unitree
-  (BSD-3-Clause). The motion data is not redistributed here; the demo GIF shows the
-  reference motions for illustration only and is not covered by this repository's MIT license.
+| Area | File |
+|---|---|
+| Robot specs and selection | `supermimic/robots/` |
+| Simulator wrapper, randomization, reset sampling | `supermimic/env.py` |
+| Motion library and differentiable FK | `supermimic/motion.py`, `kinematics.py` |
+| Observation, reward, termination | `supermimic/mdp.py` |
+| World model, policy, critic | `supermimic/networks.py` |
+| Training loop / evaluation / export | `train.py`, `evaluate.py`, `tools/export_*.py` |
+
+Checks from the migration: state round-trip 0, FK-vs-sim error 5.99e-7 m (G1) / 1.80e-7 m (Roborigo),
+`tools/test_motion_goal.py` 3 passed, and ONNX/PyTorch parity 7.39e-6. G1 FK and reward values are
+unchanged from before the robot-parameterization work.
+
+## Limitations
+
+- **Roborigo is 0.0023 below 0.82.** The best checkpoint has 0/40 terminations but the return
+  plateaus around 0.81-0.82.
+- Retargeting is human -> G1 -> Roborigo. For `dance1_subject2`, the measured position residual is
+  1.7-4.3 cm, contact foot height is +0.9 cm, hip orientation error is about 15 degrees, and 38% of
+  frames exceed the arm reach.
+- Roborigo has no wrists/head/waist pitch-roll, 4-DoF arms, and 25 N m knees at about 9.55 kg (G1:
+  139 N m, 33.3 kg). Its reward scales (0.15 m, 0.7 m/s, 0.15 m) are initial, untuned values.
+- Self-collisions are disabled; asset import is offline; MLP matmuls use bf16. The repository
+  trains and exports, but does not include a real-time board controller.
 
 ## License
 
-The code in this repository is released under the [MIT License](LICENSE).
+Code is MIT (see [`LICENSE`](LICENSE)). Isaac Lab is BSD-3-Clause; Newton and MuJoCo-Warp are
+Apache-2.0. LAFAN1 is CC BY-NC-ND 4.0; the G1 description is BSD-3-Clause; the Roborigo description
+is Apache-2.0. Motion data, retargeted CSVs, full videos, and trajectories are not redistributed.
+The tracked comparison GIF is illustrative and not covered by MIT.
 
-Copyright (c) 2026 ETH Zurich, Chong Zhang.
+Method: Q. Liao, Y. Shao, J. Long, K. Zakka, R. Horowitz, P. Abbeel, K. Sreenath, *SuperMimic:
+Scaling Humanoid Whole-Body Control with One Differentiable World Model*, CoRL 2026,
+[arXiv:2610.28480](https://arxiv.org/abs/2610.28480). Cite the paper if you use this code.
